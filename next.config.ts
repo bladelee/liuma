@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { withSerwist } from "@serwist/next";
 
 const BUILD_OUTPUT = process.env.NEXT_STANDALONE_OUTPUT
   ? "standalone"
@@ -21,5 +22,10 @@ export default () => {
     },
   };
   const withNextIntl = createNextIntlPlugin();
-  return withNextIntl(nextConfig);
+
+  // 集成 Serwist PWA
+  return withSerwist(withNextIntl(nextConfig), {
+    swSrc: "src/app/sw.ts",
+    swDest: "public/sw.js",
+  });
 };
