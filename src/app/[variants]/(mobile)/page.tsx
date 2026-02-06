@@ -1,18 +1,68 @@
 /**
  * 移动端首页
- * 功能：
- * - 显示快捷入口
- * - 显示最近会话
- * - Agent 推荐
+ * 显示真实的线程和 Agent 数据
  */
 
-import Link from 'next/link';
-import { MessageSquare, Bot, Plus, History } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { MessageSquare, Bot, Plus, History } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface Thread {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+interface Agent {
+  id: string;
+  name: string;
+  description: string;
+}
 
 export default function MobileHomePage() {
+  const [recentThreads, setRecentThreads] = useState<Thread[]>([]);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([fetchThreads(), fetchAgents()]).finally(() => {
+      setIsLoading(false);
+    });
+  }, []);
+
+  const fetchThreads = async () => {
+    try {
+      const response = await fetch("/api/thread");
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const threads = data.threads || [];
+      // 只显示最近 3 个
+      setRecentThreads(threads.slice(0, 3));
+    } catch (error) {
+      console.error("Failed to load threads:", error);
+    }
+  };
+
+  const fetchAgents = async () => {
+    try {
+      const response = await fetch("/api/agent");
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const allAgents = data.agents || [];
+      // 只显示前 4 个
+      setAgents(allAgents.slice(0, 4));
+    } catch (error) {
+      console.error("Failed to load agents:", error);
+    }
+  };
+
   return (
-    <div className="mobile-homepage h-full">
+    <div className="mobile-homepage h-full overflow-y-auto">
       {/* 头部 */}
       <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
         <div className="flex h-14 items-center justify-between px-4">
@@ -50,55 +100,66 @@ export default function MobileHomePage() {
         </section>
 
         {/* 最近会话 */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              最近会话
-            </h2>
-            <Link
-              href="/mobile/chat"
-              className="text-xs text-primary hover:underline"
-            >
-              查看全部
-            </Link>
-          </div>
-          <div className="rounded-lg border bg-card p-4">
-            <p className="text-center text-sm text-muted-foreground">
-              暂无最近会话
-            </p>
-          </div>
-        </section>
+        {recentThreads.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                最近会话
+              </h2>
+              <Link
+                href="/mobile/chat"
+                className="text-xs text-primary hover:underline"
+              >
+                查看全部
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {recentThreads.map((thread) => (
+                <Link
+                  key={thread.id}
+                  href={`/mobile/chat/${thread.id}`}
+                  className="block rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+                >
+                  <p className="text-sm font-medium truncate">
+                    {thread.title || "新对话"}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 推荐 Agent */}
-        <section className="space-y-3">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            推荐助手
-          </h2>
-          <div className="space-y-2">
-            {[
-              { name: '写作助手', description: '帮助您撰写各类文案' },
-              { name: '编程助手', description: '解答编程问题' },
-            ].map((agent) => (
-              <Link
-                key={agent.name}
-                href="/mobile/agents"
-                className="block rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                    <Bot className="h-5 w-5 text-primary" />
+        {agents.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              推荐助手
+            </h2>
+            <div className="space-y-2">
+              {agents.map((agent) => (
+                <Link
+                  key={agent.id}
+                  href={`/mobile/chat/new?agent=${agent.id}`}
+                  className="block rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 shrink-0">
+                      <Bot className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-sm font-medium truncate">
+                        {agent.name}
+                      </h3>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {agent.description || "暂无描述"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="text-sm font-medium">{agent.name}</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {agent.description}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
