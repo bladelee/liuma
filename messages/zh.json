@@ -197,6 +197,8 @@
     "agents": "智能体",
     "newAgent": "新智能体",
     "createAgent": "创建智能体",
+    "ungroupedAgents": "未分组",
+    "groups": "分组管理",
     "createYourOwnAgent": "创建具有独特功能和个性的专业AI智能体",
     "whatIsAgent": "什么是智能体？",
     "agentDescription": "智能体是可以根据特定角色、指令和工具进行定制的专业AI助手，帮助您完成各种任务。",
@@ -290,6 +292,8 @@
     "createFirst": "创建您的第一个智能体开始使用",
     "noSharedAgents": "没有共享智能体",
     "noSharedAgentsDescription": "没有可书签的公共智能体",
+    "noAgentsInGroup": "此分组中没有智能体",
+    "noAgentsInGroupDescription": "此分组目前不包含任何智能体",
     "noDescription": "未提供描述",
     "bookmarkAdded": "智能体已加入书签",
     "bookmarkRemoved": "书签已移除",
@@ -298,6 +302,12 @@
     "removeBookmark": "移除书签",
     "visibilityUpdated": "可见性已更新",
     "deleted": "智能体已删除",
+    "created": "智能体创建成功",
+    "updated": "智能体更新成功",
+    "agentGroupLabel": "分组",
+    "selectGroup": "选择分组",
+    "moveToGroup": "移动到分组",
+    "movedToGroup": "已成功移动到分组",
     "deleteConfirm": "您确定要删除此智能体吗？",
     "makePrivate": "设为私有",
     "makeReadonly": "设为只读",
@@ -461,6 +471,34 @@
     "nodesArranged": "布局已成功应用",
     "visibilityUpdated": "可见性已成功更新"
   },
+  "Admin": {
+    "title": "管理员",
+    "Sidebar": {
+      "users": "用户",
+      "toggleSidebar": "切换侧边栏",
+      "adminPanel": "管理面板",
+      "backToApp": "返回应用"
+    },
+    "Users": {
+      "title": "用户",
+      "allUsers": "所有用户",
+      "viewAndManageUsers": "查看和管理用户账户",
+      "searchPlaceholder": "按姓名或邮箱搜索...",
+      "clear": "清除",
+      "noUsersFound": "未找到用户",
+      "youBadge": "您",
+      "totalCount": "共 {count} 个用户",
+      "user": "用户",
+      "role": "角色",
+      "status": "状态",
+      "joined": "加入时间",
+      "backToUsers": "返回用户列表"
+    },
+    "Coupons": {
+      "title": "券码管理",
+      "description": "生成和管理充值券码"
+    }
+  },
   "User": {
     "Profile": {
       "common": {
@@ -492,5 +530,30 @@
         "select": "选择"
       }
     }
+  },
+  "Group": {
+    "manageGroups": "管理分组",
+    "createGroup": "创建分组",
+    "editGroup": "编辑分组",
+    "deleteGroup": "删除分组",
+    "createGroupDescription": "创建一个新的分组来组织您的智能体",
+    "editGroupDescription": "修改分组信息",
+    "name": "名称",
+    "namePlaceholder": "输入分组名称",
+    "description": "描述",
+    "descriptionPlaceholder": "输入分组描述（可选）",
+    "icon": "图标",
+    "selectIcon": "选择图标",
+    "parentGroup": "父分组",
+    "selectParentGroup": "选择父分组（可选）",
+    "noParent": "无（根分组）",
+    "order": "排序",
+    "orderDescription": "数字越小，排序越靠前",
+    "created": "分组已创建",
+    "updated": "分组已更新",
+    "deleted": "分组已删除",
+    "deleteConfirm": "确定要删除此分组吗？分组下的智能体将移动到未分组。",
+    "noGroups": "还没有分组",
+    "createFirstGroup": "创建第一个分组来组织您的智能体"
   }
 }

@@ -39,6 +39,27 @@ export const ChatMessageTable = pgTable("chat_message", {
   createdAt: timestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const GroupTable = pgTable(
+  "group",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    name: text("name").notNull(),
+    description: text("description"),
+    icon: text("icon"), // Icon name from lucide-react
+    parentId: uuid("parent_id").references(() => GroupTable.id, {
+      onDelete: "cascade",
+    }), // Self-referencing for tree structure
+    order: text("order").default("0"), // For sorting groups
+    createdAt: timestamp("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("group_parent_id_idx").on(table.parentId)],
+);
+
 export const AgentTable = pgTable("agent", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   name: text("name").notNull(),
@@ -47,6 +68,9 @@ export const AgentTable = pgTable("agent", {
   userId: uuid("user_id")
     .notNull()
     .references(() => UserTable.id, { onDelete: "cascade" }),
+  groupId: uuid("group_id").references(() => GroupTable.id, {
+    onDelete: "set null",
+  }), // Optional group reference
   instructions: json("instructions").$type<Agent["instructions"]>(),
   visibility: varchar("visibility", {
     enum: ["public", "private", "readonly"],
@@ -374,3 +398,57 @@ export const ChatExportCommentTable = pgTable("chat_export_comment", {
 export type ArchiveEntity = typeof ArchiveTable.$inferSelect;
 export type ArchiveItemEntity = typeof ArchiveItemTable.$inferSelect;
 export type BookmarkEntity = typeof BookmarkTable.$inferSelect;
+export type GroupEntity = typeof GroupTable.$inferSelect;
+
+// 用户点数表
+export const UserPointsTable = pgTable(
+  "user_points",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => UserTable.id, { onDelete: "cascade" }),
+    type: varchar("type", {
+      enum: ["FREE", "PURCHASED_ADDON"],
+    }).notNull(), // FREE: 试用点数, PURCHASED_ADDON: 充值点数
+    balance: text("balance").notNull().default("0"), // 使用 text 存储大整数
+    totalDeducted: text("total_deducted").notNull().default("0"), // 历史总计消耗点数
+    resetAt: timestamp("reset_at"), // 试用点数最后重置时间
+    createdAt: timestamp("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    unique().on(table.userId, table.type),
+    index("user_points_user_id_idx").on(table.userId),
+  ],
+);
+
+// 券码表
+export const RechargeCouponTable = pgTable(
+  "recharge_coupon",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    couponCode: varchar("coupon_code", { length: 32 }).notNull().unique(),
+    pointAmount: text("point_amount").notNull(),
+    isUsed: boolean("is_used").notNull().default(false),
+    usedBy: uuid("used_by").references(() => UserTable.id, {
+      onDelete: "set null",
+    }),
+    usedAt: timestamp("used_at"),
+    expiredAt: timestamp("expired_at").notNull(),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("recharge_coupon_code_idx").on(table.couponCode),
+    index("recharge_coupon_is_used_idx").on(table.isUsed),
+  ],
+);
+
+export type UserPointsEntity = typeof UserPointsTable.$inferSelect;
+export type RechargeCouponEntity = typeof RechargeCouponTable.$inferSelect;

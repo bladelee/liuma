@@ -36,6 +36,7 @@ import { ShareableActions, Visibility } from "@/components/shareable-actions";
 import { GenerateAgentDialog } from "./generate-agent-dialog";
 import { AgentIconPicker } from "./agent-icon-picker";
 import { AgentToolSelector } from "./agent-tool-selector";
+import { GroupSelector } from "./group-selector";
 import {
   RandomDataGeneratorExample,
   WeatherExample,
@@ -93,6 +94,11 @@ export default function EditAgent({
 
   // Initialize agent state with initial data or defaults
   const [agent, setAgent] = useObjectState(initialAgent || defaultConfig());
+
+  // Initialize groupId from initialAgent
+  const [groupId, setGroupId] = useState<string | null>(
+    initialAgent?.groupId || null,
+  );
 
   const { toggleBookmark, isLoading: isBookmarkToggleLoadingFn } = useBookmark({
     itemType: "agent",
@@ -160,7 +166,7 @@ export default function EditAgent({
   const saveAgent = useCallback(() => {
     if (initialAgent) {
       safe(() => setIsSaving(true))
-        .map(() => AgentUpdateSchema.parse({ ...agent }))
+        .map(() => AgentUpdateSchema.parse({ ...agent, groupId }))
         .map(JSON.stringify)
         .map(async (body) =>
           fetcher(`/api/agent/${initialAgent.id}`, {
@@ -177,7 +183,7 @@ export default function EditAgent({
         .watch(() => setIsSaving(false));
     } else {
       safe(() => setIsSaving(true))
-        .map(() => AgentCreateSchema.parse({ ...agent, userId }))
+        .map(() => AgentCreateSchema.parse({ ...agent, userId, groupId }))
         .map(JSON.stringify)
         .map(async (body) => {
           return fetcher(`/api/agent`, {
@@ -193,7 +199,7 @@ export default function EditAgent({
         .ifFail(handleErrorWithToast)
         .watch(() => setIsSaving(false));
     }
-  }, [agent, userId, mutateAgents, router, initialAgent, t]);
+  }, [agent, groupId, userId, mutateAgents, router, initialAgent, t]);
 
   const updateVisibility = useCallback(
     async (visibility: Visibility) => {
@@ -440,6 +446,21 @@ export default function EditAgent({
               value={agent.description || ""}
               onChange={(e) => setAgent({ description: e.target.value })}
               readOnly={!hasEditAccess}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="agent-group">
+            {t("Agent.agentGroupLabel", { default: "分组" })}
+          </Label>
+          {false ? (
+            <Skeleton className="w-full h-10" />
+          ) : (
+            <GroupSelector
+              value={groupId}
+              onValueChange={setGroupId}
+              placeholder={t("Agent.selectGroup", { default: "选择分组" })}
             />
           )}
         </div>

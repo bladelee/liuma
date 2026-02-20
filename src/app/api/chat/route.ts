@@ -51,6 +51,7 @@ import { nanoBananaTool, openaiImageTool } from "lib/ai/tools/image";
 import { ImageToolName } from "lib/ai/tools";
 import { buildCsvIngestionPreviewParts } from "@/lib/ai/ingest/csv-ingest";
 import { serverFileStorage } from "lib/file-storage";
+import { deductPoints } from "lib/billing/points-service";
 
 const logger = globalLogger.withDefaults({
   message: colorize("blackBright", `Chat API: `),
@@ -339,6 +340,17 @@ export async function POST(request: Request) {
             messageMetadata: ({ part }) => {
               if (part.type == "finish") {
                 metadata.usage = part.totalUsage;
+
+                // AI响应完成后扣点（基于实际token消耗）
+                const totalTokens = part.totalUsage?.totalTokens || 0;
+                if (totalTokens > 0) {
+                  // 异步扣点，不阻塞响应
+                  deductPoints(session.user.id, totalTokens).catch((error) => {
+                    // 记录错误但不阻止响应（已完成的请求）
+                    logger.error("扣点失败:", error);
+                  });
+                }
+
                 return metadata;
               }
             },

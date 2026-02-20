@@ -29,6 +29,13 @@ const AppSidebarAdmin = () => {
         icon: Users,
         isActive: pathname.startsWith("/admin/users"),
       },
+      {
+        id: "coupons",
+        title: t("Coupons.title", { default: "券码管理" }),
+        url: "/admin/coupons",
+        icon: Shield,
+        isActive: pathname.startsWith("/admin/coupons"),
+      },
     ],
     [t, pathname],
   );

@@ -26,6 +26,7 @@ export const AgentCreateSchema = z
       })
       .optional(),
     userId: z.string(),
+    groupId: z.string().uuid().optional().nullable(),
     instructions: AgentInstructionsSchema,
     visibility: VisibilitySchema.optional().default("private"),
   })
@@ -41,6 +42,7 @@ export const AgentUpdateSchema = z
         style: z.record(z.string(), z.string()).optional(),
       })
       .optional(),
+    departmentId: z.string().uuid().optional().nullable(),
     instructions: AgentInstructionsSchema.optional(),
     visibility: VisibilitySchema.optional(),
   })
@@ -60,6 +62,12 @@ export type AgentSummary = {
   description?: string;
   icon?: AgentIcon;
   userId: string;
+  groupId?: string | null;
+  group?: {
+    id: string;
+    name: string;
+    icon?: string;
+  } | null;
   visibility: AgentVisibility;
   createdAt: Date;
   updatedAt: Date;

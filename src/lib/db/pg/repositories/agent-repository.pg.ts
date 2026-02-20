@@ -1,6 +1,6 @@
 import { Agent, AgentRepository, AgentSummary } from "app-types/agent";
 import { pgDb as db } from "../db.pg";
-import { AgentTable, BookmarkTable, UserTable } from "../schema.pg";
+import { AgentTable, BookmarkTable, UserTable, GroupTable } from "../schema.pg";
 import { and, desc, eq, ne, or, sql } from "drizzle-orm";
 import { generateUUID } from "lib/utils";
 
@@ -14,6 +14,7 @@ export const pgAgentRepository: AgentRepository = {
         description: agent.description,
         icon: agent.icon,
         userId: agent.userId,
+        groupId: agent.groupId || null,
         instructions: agent.instructions,
         visibility: agent.visibility || "private",
         createdAt: new Date(),
@@ -26,6 +27,7 @@ export const pgAgentRepository: AgentRepository = {
       description: result.description ?? undefined,
       icon: result.icon ?? undefined,
       instructions: result.instructions ?? {},
+      groupId: result.groupId ?? undefined,
     };
   },
 
@@ -37,11 +39,14 @@ export const pgAgentRepository: AgentRepository = {
         description: AgentTable.description,
         icon: AgentTable.icon,
         userId: AgentTable.userId,
+        groupId: AgentTable.groupId,
         instructions: AgentTable.instructions,
         visibility: AgentTable.visibility,
         createdAt: AgentTable.createdAt,
         updatedAt: AgentTable.updatedAt,
         isBookmarked: sql<boolean>`${BookmarkTable.id} IS NOT NULL`,
+        groupName: GroupTable.name,
+        groupIcon: GroupTable.icon,
       })
       .from(AgentTable)
       .leftJoin(
@@ -52,6 +57,7 @@ export const pgAgentRepository: AgentRepository = {
           eq(BookmarkTable.itemType, "agent"),
         ),
       )
+      .leftJoin(GroupTable, eq(AgentTable.groupId, GroupTable.id))
       .where(
         and(
           eq(AgentTable.id, id),
@@ -71,6 +77,14 @@ export const pgAgentRepository: AgentRepository = {
       icon: result.icon ?? undefined,
       instructions: result.instructions ?? {},
       isBookmarked: result.isBookmarked ?? false,
+      groupId: result.groupId ?? undefined,
+      group: result.groupName
+        ? {
+            id: result.groupId!,
+            name: result.groupName,
+            icon: result.groupIcon ?? undefined,
+          }
+        : null,
     };
   },
 
@@ -131,6 +145,7 @@ export const pgAgentRepository: AgentRepository = {
       description: result.description ?? undefined,
       icon: result.icon ?? undefined,
       instructions: result.instructions ?? {},
+      groupId: result.groupId ?? undefined,
     };
   },
 
@@ -199,6 +214,7 @@ export const pgAgentRepository: AgentRepository = {
         description: AgentTable.description,
         icon: AgentTable.icon,
         userId: AgentTable.userId,
+        groupId: AgentTable.groupId,
         // Exclude instructions from list queries for performance
         visibility: AgentTable.visibility,
         createdAt: AgentTable.createdAt,
@@ -206,6 +222,8 @@ export const pgAgentRepository: AgentRepository = {
         userName: UserTable.name,
         userAvatar: UserTable.image,
         isBookmarked: sql<boolean>`CASE WHEN ${BookmarkTable.id} IS NOT NULL THEN true ELSE false END`,
+        groupName: GroupTable.name,
+        groupIcon: GroupTable.icon,
       })
       .from(AgentTable)
       .innerJoin(UserTable, eq(AgentTable.userId, UserTable.id))
@@ -217,6 +235,7 @@ export const pgAgentRepository: AgentRepository = {
           eq(BookmarkTable.userId, currentUserId),
         ),
       )
+      .leftJoin(GroupTable, eq(AgentTable.groupId, GroupTable.id))
       .where(orConditions.length > 1 ? or(...orConditions) : orConditions[0])
       .orderBy(
         // My agents first, then other shared agents
@@ -232,6 +251,14 @@ export const pgAgentRepository: AgentRepository = {
       icon: result.icon ?? undefined,
       userName: result.userName ?? undefined,
       userAvatar: result.userAvatar ?? undefined,
+      groupId: result.groupId ?? undefined,
+      group: result.groupName
+        ? {
+            id: result.groupId!,
+            name: result.groupName,
+            icon: result.groupIcon ?? undefined,
+          }
+        : null,
     }));
   },
 

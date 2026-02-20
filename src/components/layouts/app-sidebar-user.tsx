@@ -42,6 +42,7 @@ import { useThemeStyle } from "@/hooks/use-theme-style";
 import { BasicUser } from "app-types/user";
 import { getUserAvatar } from "lib/user/utils";
 import { Skeleton } from "ui/skeleton";
+import { usePoints } from "@/hooks/queries/use-points";
 
 export function AppSidebarUserInner(props: {
   user?: BasicUser;
@@ -54,6 +55,7 @@ export function AppSidebarUserInner(props: {
     shouldRetryOnError: false,
     refreshInterval: 1000 * 60 * 10,
   });
+  const { balance } = usePoints();
   const appStoreMutate = appStore((state) => state.mutate);
   const t = useTranslations("Layout");
 
@@ -114,6 +116,9 @@ export function AppSidebarUserInner(props: {
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {user?.email}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground mt-1">
+                    点数: {balance.total} 点
                   </span>
                 </div>
               </div>

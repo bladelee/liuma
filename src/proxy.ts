@@ -1,8 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
+console.log("✅ proxy.ts is loading...", new Date().toISOString());
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  console.log("=== proxy.ts DEBUG ===");
+  console.log("URL:", request.url);
+  console.log("Method:", request.method);
+  console.log("Headers:", Object.fromEntries(request.headers));
+  console.log("=== END DEBUG ===");
 
   /*
    * Playwright starts the dev server and requires a 200 status to

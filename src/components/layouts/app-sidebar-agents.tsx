@@ -2,48 +2,237 @@
 
 import { SidebarMenuAction } from "ui/sidebar";
 import Link from "next/link";
-import { SidebarMenuButton, SidebarMenuSkeleton } from "ui/sidebar";
+import {
+  SidebarMenuButton,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "ui/sidebar";
 import { SidebarGroupContent, SidebarMenu, SidebarMenuItem } from "ui/sidebar";
 import { SidebarGroup } from "ui/sidebar";
 import {
   ArrowUpRightIcon,
   ChevronDown,
-  ChevronUp,
-  MoreHorizontal,
+  ChevronRight,
   PlusIcon,
+  Folder,
 } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 
 import { useMounted } from "@/hooks/use-mounted";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "ui/tooltip";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { useAgents } from "@/hooks/queries/use-agents";
+import { useGroups } from "@/hooks/queries/use-groups";
 import { Avatar, AvatarFallback, AvatarImage } from "ui/avatar";
-import { AgentDropdown } from "../agent/agent-dropdown";
 
 import { appStore } from "@/app/store";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { ChatMention } from "app-types/chat";
 import { BACKGROUND_COLORS, EMOJI_DATA } from "lib/const";
-import { cn } from "lib/utils";
 import { canCreateAgent } from "lib/auth/client-permissions";
+import { GroupTree } from "app-types/group";
+import { AgentSummary } from "app-types/agent";
 
-const DISPLAY_LIMIT = 5; // Number of agents to show when collapsed
+// Helper function to get icon component from string name
+function getIconComponent(iconName?: string) {
+  if (!iconName) return Folder;
+  const IconComponent =
+    (LucideIcons as Record<string, any>)[iconName] ||
+    (LucideIcons as Record<string, any>)[`${iconName}Icon`];
+  return IconComponent || Folder;
+}
+
+// Component to render group tree recursively
+function GroupTreeItem({
+  group,
+  agents,
+  expandedGroups,
+  onToggleGroup,
+  onAgentClick,
+  agentIndexMap,
+  currentGroupId,
+  level = 0,
+}: {
+  group: GroupTree;
+  agents: AgentSummary[];
+  expandedGroups: Set<string>;
+  onToggleGroup: (id: string) => void;
+  onAgentClick: (id: string) => void;
+  agentIndexMap: Map<string, number>;
+  currentGroupId?: string | null;
+  level?: number;
+}) {
+  const isExpanded = expandedGroups.has(group.id);
+  const groupAgents = agents.filter((agent) => agent.groupId === group.id);
+  const hasAgents = groupAgents.length > 0;
+  const hasChildren = group.children && group.children.length > 0;
+  const isLeafNode = !hasChildren && !hasAgents;
+  const isActive = currentGroupId === group.id;
+  const IconComponent = getIconComponent(group.icon);
+
+  return (
+    <>
+      <SidebarMenu className="group/dept">
+        <SidebarMenuItem>
+          {isLeafNode ? (
+            <SidebarMenuButton
+              asChild
+              className={`font-semibold ${isActive ? "bg-accent" : ""}`}
+            >
+              <Link href={`/agents?group=${group.id}`}>
+                <div className="flex items-center gap-1.5">
+                  <div className="size-3.5" />
+                  <IconComponent className="size-4" />
+                  <span>{group.name}</span>
+                  {group.agentCount !== undefined && group.agentCount > 0 && (
+                    <span className="text-xs text-muted-foreground ml-auto">
+                      ({group.agentCount})
+                    </span>
+                  )}
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          ) : (
+            <SidebarMenuButton
+              onClick={() => onToggleGroup(group.id)}
+              className={`font-semibold ${isActive ? "bg-accent" : ""}`}
+            >
+              <div className="flex items-center gap-1.5">
+                {hasChildren || hasAgents ? (
+                  isExpanded ? (
+                    <ChevronDown className="size-3.5" />
+                  ) : (
+                    <ChevronRight className="size-3.5" />
+                  )
+                ) : (
+                  <div className="size-3.5" />
+                )}
+                <IconComponent className="size-4" />
+                <span>{group.name}</span>
+                {group.agentCount !== undefined && group.agentCount > 0 && (
+                  <span className="text-xs text-muted-foreground ml-auto">
+                    ({group.agentCount})
+                  </span>
+                )}
+              </div>
+            </SidebarMenuButton>
+          )}
+        </SidebarMenuItem>
+        {isExpanded && (
+          <SidebarMenuSub>
+            {/* Render child groups */}
+            {hasChildren &&
+              group.children.map((child) => (
+                <SidebarMenuSubItem key={child.id}>
+                  <GroupTreeItem
+                    group={child}
+                    agents={agents}
+                    expandedGroups={expandedGroups}
+                    onToggleGroup={onToggleGroup}
+                    onAgentClick={onAgentClick}
+                    agentIndexMap={agentIndexMap}
+                    currentGroupId={currentGroupId}
+                    level={level + 1}
+                  />
+                </SidebarMenuSubItem>
+              ))}
+            {/* Render agents in this group */}
+            {hasAgents &&
+              groupAgents.map((agent) => (
+                <SidebarMenuSubItem key={agent.id}>
+                  <SidebarMenuSubButton
+                    onClick={() => onAgentClick(agent.id)}
+                    className="flex gap-1.5 items-center"
+                  >
+                    <div
+                      className="p-0.5 rounded-full ring-1 ring-border bg-background"
+                      style={{
+                        backgroundColor:
+                          agent.icon?.style?.backgroundColor ||
+                          BACKGROUND_COLORS[
+                            (agentIndexMap.get(agent.id) || 0) %
+                              BACKGROUND_COLORS.length
+                          ],
+                      }}
+                    >
+                      <Avatar className="size-3">
+                        <AvatarImage
+                          src={
+                            agent.icon?.value ||
+                            EMOJI_DATA[
+                              (agentIndexMap.get(agent.id) || 0) %
+                                EMOJI_DATA.length
+                            ]
+                          }
+                        />
+                        <AvatarFallback className="bg-transparent text-[8px]">
+                          {agent.name[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                    <span className="truncate">{agent.name}</span>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              ))}
+          </SidebarMenuSub>
+        )}
+      </SidebarMenu>
+    </>
+  );
+}
 
 export function AppSidebarAgents({ userRole }: { userRole?: string | null }) {
   const mounted = useMounted();
   const t = useTranslations();
   const router = useRouter();
-  const [expanded, setExpanded] = useState(false);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const hasInitialized = useRef(false);
   const { bookmarkedAgents, myAgents, isLoading, sharedAgents } = useAgents({
     limit: 50,
-  }); // Increase limit since we're not artificially limiting display
+  });
+  const { groups, isLoading: isLoadingGroups } = useGroups();
+
+  // Get current group ID from URL if on agents page
+  const currentGroupId =
+    pathname === "/agents" ? searchParams.get("group") : null;
 
   const agents = useMemo(() => {
     return [...myAgents, ...bookmarkedAgents];
   }, [bookmarkedAgents, myAgents]);
+
+  // Create index map for agents to maintain consistent colors
+  const agentIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    agents.forEach((agent, index) => {
+      map.set(agent.id, index);
+    });
+    return map;
+  }, [agents]);
+
+  // Separate agents by group
+  const { groupAgentsMap, ungroupedAgents } = useMemo(() => {
+    const map = new Map<string, AgentSummary[]>();
+    const ungrouped: AgentSummary[] = [];
+
+    agents.forEach((agent) => {
+      if (agent.groupId) {
+        const groupAgents = map.get(agent.groupId) || [];
+        groupAgents.push(agent);
+        map.set(agent.groupId, groupAgents);
+      } else {
+        ungrouped.push(agent);
+      }
+    });
+
+    return { groupAgentsMap: map, ungroupedAgents: ungrouped };
+  }, [agents]);
 
   const handleAgentClick = useCallback(
     (id: string) => {
@@ -94,6 +283,50 @@ export function AppSidebarAgents({ userRole }: { userRole?: string | null }) {
     [agents, router],
   );
 
+  const toggleGroup = useCallback((id: string) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  // Auto-expand groups that have agents (only once on initial load)
+  useEffect(() => {
+    if (hasInitialized.current || isLoadingGroups || isLoading) return;
+    if (groups.length === 0 || agents.length === 0) {
+      hasInitialized.current = true;
+      return;
+    }
+
+    const toExpand = new Set<string>();
+    const groupIdsWithAgents = new Set(groupAgentsMap.keys());
+
+    const checkGroup = (grp: GroupTree) => {
+      const hasAgents = groupIdsWithAgents.has(grp.id);
+      const hasChildrenWithAgents =
+        grp.children?.some((child) => {
+          checkGroup(child);
+          return groupIdsWithAgents.has(child.id);
+        }) || false;
+
+      if (hasAgents || hasChildrenWithAgents) {
+        toExpand.add(grp.id);
+      }
+    };
+
+    groups.forEach((grp) => checkGroup(grp));
+
+    if (toExpand.size > 0) {
+      setExpandedGroups(toExpand);
+      hasInitialized.current = true;
+    }
+  }, [groups, groupAgentsMap, agents.length, isLoadingGroups, isLoading]);
+
   return (
     <SidebarGroup>
       <SidebarGroupContent className="group-data-[collapsible=icon]:hidden group/agents">
@@ -122,7 +355,7 @@ export function AppSidebarAgents({ userRole }: { userRole?: string | null }) {
             )}
           </SidebarMenuItem>
 
-          {isLoading ? (
+          {isLoading || isLoadingGroups ? (
             <SidebarMenuItem>
               {Array.from({ length: 2 }).map(
                 (_, index) => mounted && <SidebarMenuSkeleton key={index} />,
@@ -167,111 +400,67 @@ export function AppSidebarAgents({ userRole }: { userRole?: string | null }) {
             </div>
           ) : (
             <div className="flex flex-col">
-              <div className="relative">
-                {expanded && (
-                  <div className="absolute bottom-0 left-0 right-0 h-4 z-10 pointer-events-none bg-gradient-to-t from-background to-transparent" />
-                )}
-                <div
-                  className={cn(
-                    "w-full",
-                    expanded && "max-h-[400px] overflow-y-auto",
-                  )}
-                >
-                  {(expanded ? agents : agents.slice(0, DISPLAY_LIMIT))?.map(
-                    (agent, i) => {
-                      return (
-                        <SidebarMenu
-                          key={agent.id}
-                          className="group/agent mr-0 w-full"
-                        >
-                          <SidebarMenuItem
-                            className="px-2 cursor-pointer w-full"
-                            onClick={() => handleAgentClick(agent.id)}
-                          >
-                            <SidebarMenuButton
-                              asChild
-                              className="data-[state=open]:bg-input! w-full"
-                            >
-                              <div className="flex gap-1 w-full min-w-0">
-                                <div
-                                  className="p-1 rounded-full ring-2 ring-border bg-background"
-                                  style={{
-                                    backgroundColor:
-                                      agent.icon?.style?.backgroundColor ||
-                                      BACKGROUND_COLORS[
-                                        i % BACKGROUND_COLORS.length
-                                      ],
-                                  }}
-                                >
-                                  <Avatar className="size-3.5">
-                                    <AvatarImage
-                                      src={
-                                        agent.icon?.value ||
-                                        EMOJI_DATA[i % EMOJI_DATA.length]
-                                      }
-                                    />
-                                    <AvatarFallback className="bg-transparent">
-                                      {agent.name[0]}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                </div>
+              {/* Render group tree */}
+              {groups.length > 0 &&
+                groups.map((group) => (
+                  <GroupTreeItem
+                    key={group.id}
+                    group={group}
+                    agents={agents}
+                    expandedGroups={expandedGroups}
+                    onToggleGroup={toggleGroup}
+                    onAgentClick={handleAgentClick}
+                    agentIndexMap={agentIndexMap}
+                    currentGroupId={currentGroupId}
+                  />
+                ))}
 
-                                <div className="flex items-center min-w-0 w-full">
-                                  <p
-                                    className="truncate"
-                                    data-testid="sidebar-agent-name"
-                                  >
-                                    {agent.name}
-                                  </p>
-                                </div>
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    e.preventDefault();
-                                  }}
-                                >
-                                  <AgentDropdown
-                                    agent={agent}
-                                    side="right"
-                                    align="start"
-                                  >
-                                    <SidebarMenuAction className="data-[state=open]:bg-input! data-[state=open]:opacity-100  opacity-0 group-hover/agent:opacity-100 mr-2">
-                                      <MoreHorizontal className="size-4" />
-                                    </SidebarMenuAction>
-                                  </AgentDropdown>
-                                </div>
-                              </div>
-                            </SidebarMenuButton>
-                          </SidebarMenuItem>
-                        </SidebarMenu>
-                      );
-                    },
-                  )}
-                </div>
-              </div>
-
-              {/* Show More/Less Button */}
-              {agents.length > DISPLAY_LIMIT && (
-                <SidebarMenu className="group/showmore">
-                  <SidebarMenuItem className="px-2 cursor-pointer">
-                    <SidebarMenuButton
-                      onClick={() => setExpanded(!expanded)}
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      <div className="flex items-center gap-1">
-                        <p className="text-xs">
-                          {expanded
-                            ? t("Common.showLess")
-                            : t("Common.showMore")}
-                        </p>
-                        {expanded ? (
-                          <ChevronUp className="size-3.5" />
-                        ) : (
-                          <ChevronDown className="size-3.5" />
-                        )}
-                      </div>
+              {/* Render ungrouped agents */}
+              {ungroupedAgents.length > 0 && (
+                <SidebarMenu className="group/ungrouped">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton className="font-semibold text-muted-foreground">
+                      {t("Layout.ungroupedAgents")}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
+                  <SidebarMenuSub>
+                    {ungroupedAgents.map((agent) => (
+                      <SidebarMenuSubItem key={agent.id}>
+                        <SidebarMenuSubButton
+                          onClick={() => handleAgentClick(agent.id)}
+                          className="flex gap-1.5 items-center"
+                        >
+                          <div
+                            className="p-0.5 rounded-full ring-1 ring-border bg-background"
+                            style={{
+                              backgroundColor:
+                                agent.icon?.style?.backgroundColor ||
+                                BACKGROUND_COLORS[
+                                  (agentIndexMap.get(agent.id) || 0) %
+                                    BACKGROUND_COLORS.length
+                                ],
+                            }}
+                          >
+                            <Avatar className="size-3">
+                              <AvatarImage
+                                src={
+                                  agent.icon?.value ||
+                                  EMOJI_DATA[
+                                    (agentIndexMap.get(agent.id) || 0) %
+                                      EMOJI_DATA.length
+                                  ]
+                                }
+                              />
+                              <AvatarFallback className="bg-transparent text-[8px]">
+                                {agent.name[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                          </div>
+                          <span className="truncate">{agent.name}</span>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
                 </SidebarMenu>
               )}
             </div>

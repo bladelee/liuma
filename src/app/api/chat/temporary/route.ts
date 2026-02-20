@@ -9,6 +9,7 @@ import { customModelProvider } from "lib/ai/models";
 import globalLogger from "logger";
 import { buildUserSystemPrompt } from "lib/ai/prompts";
 import { getUserPreferences } from "lib/user/server";
+import { deductPoints } from "lib/billing/points-service";
 
 import { colorize } from "consola/utils";
 
@@ -45,6 +46,15 @@ export async function POST(request: Request) {
       }`.trim(),
       messages: convertToModelMessages(messages),
       experimental_transform: smoothStream({ chunking: "word" }),
+      onFinish: async ({ usage }) => {
+        // AI响应完成后扣点
+        const totalTokens = usage?.totalTokens || 0;
+        if (totalTokens > 0) {
+          deductPoints(session.user.id, totalTokens).catch((error) => {
+            logger.error("扣点失败:", error);
+          });
+        }
+      },
     }).toUIMessageStreamResponse();
   } catch (error: any) {
     logger.error(error);

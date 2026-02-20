@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { AgentSummary, AgentUpdateSchema } from "app-types/agent";
 import { Card, CardDescription, CardHeader, CardTitle } from "ui/card";
 import { Button } from "ui/button";
-import { Plus, ArrowUpRight } from "lucide-react";
+import { Plus, ArrowUpRight, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { BackgroundPaths } from "ui/background-paths";
 import { useBookmark } from "@/hooks/queries/use-bookmark";
@@ -19,12 +19,24 @@ import { useState } from "react";
 import { handleErrorWithToast } from "ui/shared-toast";
 import { safe } from "ts-safe";
 import { canCreateAgent } from "lib/auth/client-permissions";
+import { Group } from "app-types/group";
+import * as LucideIcons from "lucide-react";
 
 interface AgentsListProps {
   initialMyAgents: AgentSummary[];
   initialSharedAgents: AgentSummary[];
   userId: string;
   userRole?: string | null;
+  group?: Group | null;
+}
+
+// Helper function to get icon component from string name
+function getIconComponent(iconName?: string) {
+  if (!iconName) return null;
+  const IconComponent =
+    (LucideIcons as Record<string, any>)[iconName] ||
+    (LucideIcons as Record<string, any>)[`${iconName}Icon`];
+  return IconComponent || null;
 }
 
 export function AgentsList({
@@ -32,6 +44,7 @@ export function AgentsList({
   initialSharedAgents,
   userId,
   userRole,
+  group,
 }: AgentsListProps) {
   const t = useTranslations();
   const mutateAgents = useMutateAgents();
@@ -42,6 +55,7 @@ export function AgentsList({
     string | null
   >(null);
 
+  // If group is specified, filter agents by groupId
   const { data: allAgents } = useSWR(
     "/api/agent?filters=mine,shared",
     fetcher,
@@ -50,13 +64,20 @@ export function AgentsList({
     },
   );
 
-  const myAgents =
+  let myAgents =
     allAgents?.filter((agent: AgentSummary) => agent.userId === userId) ||
     initialMyAgents;
-
-  const sharedAgents =
+  let sharedAgents =
     allAgents?.filter((agent: AgentSummary) => agent.userId !== userId) ||
     initialSharedAgents;
+
+  // Filter by group if group is specified
+  if (group) {
+    myAgents = myAgents.filter((agent) => agent.groupId === group.id);
+    sharedAgents = sharedAgents.filter((agent) => agent.groupId === group.id);
+  }
+
+  const GroupIcon = group ? getIconComponent(group.icon) : null;
 
   const { toggleBookmark: toggleBookmarkHook, isLoading: isBookmarkLoading } =
     useBookmark({
@@ -116,9 +137,23 @@ export function AgentsList({
   return (
     <div className="w-full flex flex-col gap-4 p-8">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold" data-testid="agents-title">
-          {t("Layout.agents")}
-        </h1>
+        <div className="flex items-center gap-3">
+          {group && (
+            <Link href="/agents">
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <ArrowLeft className="size-4" />
+              </Button>
+            </Link>
+          )}
+          <div className="flex items-center gap-2">
+            {group && GroupIcon && (
+              <GroupIcon className="size-6 text-muted-foreground" />
+            )}
+            <h1 className="text-2xl font-bold" data-testid="agents-title">
+              {group ? group.name : t("Layout.agents")}
+            </h1>
+          </div>
+        </div>
         {canCreate && (
           <Link href="/agent/new">
             <Button variant="ghost" data-testid="create-agent-button">
@@ -128,6 +163,21 @@ export function AgentsList({
           </Link>
         )}
       </div>
+
+      {group && group.description && (
+        <p className="text-muted-foreground">{group.description}</p>
+      )}
+
+      {group && myAgents.length === 0 && sharedAgents.length === 0 && (
+        <Card className="col-span-full bg-transparent border-none">
+          <CardHeader className="text-center py-12">
+            <CardTitle>{t("Agent.noAgentsInGroup")}</CardTitle>
+            <CardDescription>
+              {t("Agent.noAgentsInGroupDescription")}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
 
       {/* My Agents Section */}
       {canCreate && (
