@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Bot, Plus, History } from "lucide-react";
+import { MessageSquare, Bot, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface Thread {
@@ -25,12 +25,9 @@ interface Agent {
 export default function MobileHomePage() {
   const [recentThreads, setRecentThreads] = useState<Thread[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([fetchThreads(), fetchAgents()]).finally(() => {
-      setIsLoading(false);
-    });
+    Promise.all([fetchThreads(), fetchAgents()]);
   }, []);
 
   const fetchThreads = async () => {

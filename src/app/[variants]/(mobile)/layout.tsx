@@ -9,26 +9,15 @@
  */
 
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 import { MobileTabBar } from '@/components/layouts/mobile-tab-bar';
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
 
 export const metadata: Metadata = {
   title: 'Muniu - AI Chat',
   description: 'AI-powered chatbot with multiple agents',
   // 移动端应用名称
-  appleMobileWebAppCapable: 'yes',
-  appleMobileWebAppStatusBarStyle: 'default',
-  appleMobileWebAppTitle: 'Muniu',
+  // appleMobileWebAppCapable: 'yes',
+  // appleMobileWebAppStatusBarStyle: 'default',
+  // appleMobileWebAppTitle: 'Muniu',
 };
 
 /**
@@ -55,9 +44,7 @@ interface MobileLayoutProps {
 export default function MobileLayout({ children }: MobileLayoutProps) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased font-sans">
         <div className="mobile-container h-screen w-full overflow-hidden bg-background">
           {/* 主内容区域 */}
           <main className="mobile-main h-full overflow-y-auto pb-16">

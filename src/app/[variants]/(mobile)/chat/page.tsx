@@ -7,11 +7,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MessageSquare, Plus, MoreVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
-import { locale } from "date-fns/locale";
+import { zhCN } from "date-fns/locale";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,7 +38,6 @@ interface Thread {
 }
 
 export default function MobileChatListPage() {
-  const router = useRouter();
   const [threads, setThreads] = useState<Thread[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);

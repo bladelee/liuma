@@ -35,14 +35,6 @@ async function MobileRouter() {
 }
 
 /**
- * 桌面端路由器
- * 重定向到现有的 (chat) 路由组
- */
-async function DesktopRouter({ pathname }: { pathname: string }) {
-  redirect(pathname || '/chat');
-}
-
-/**
  * 默认导出：路由分发器
  */
 export default async function VariantRouter(props: PageProps) {
@@ -61,5 +53,6 @@ export default async function VariantRouter(props: PageProps) {
     return <MobileRouter />;
   }
 
-  return <DesktopRouter pathname={pathname} />;
+  // 桌面端重定向
+  redirect(pathname || '/chat');
 }

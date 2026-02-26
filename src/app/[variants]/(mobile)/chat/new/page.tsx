@@ -5,14 +5,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { MobileHeader } from '@/components/layouts/mobile-header';
 import { MobileChatInput } from '@/components/chat/mobile-chat-input';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Bot } from 'lucide-react';
+import { Bot } from 'lucide-react';
 
 export default function MobileNewChatPage() {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSend = async (message: string) => {

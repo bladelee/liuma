@@ -12,6 +12,7 @@ import {
   VerificationTable,
 } from "lib/db/pg/schema.pg";
 import { getAuthConfig } from "./config";
+import { wechatProvider } from "./providers/wechat";
 import logger from "logger";
 import { userRepository } from "lib/db/repository";
 import { DEFAULT_USER_ROLE, USER_ROLES } from "app-types/roles";
@@ -22,6 +23,29 @@ const {
   signUpEnabled,
   socialAuthenticationProviders,
 } = getAuthConfig();
+
+// Build social providers object with custom providers
+const buildSocialProviders = () => {
+  const providers: Record<string, any> = {};
+
+  // Add built-in providers with their config
+  if (socialAuthenticationProviders.github) {
+    providers.github = socialAuthenticationProviders.github;
+  }
+  if (socialAuthenticationProviders.google) {
+    providers.google = socialAuthenticationProviders.google;
+  }
+  if (socialAuthenticationProviders.microsoft) {
+    providers.microsoft = socialAuthenticationProviders.microsoft;
+  }
+
+  // Add custom WeChat provider (uses full provider object)
+  if (socialAuthenticationProviders.wechat) {
+    providers.wechat = wechatProvider;
+  }
+
+  return providers;
+};
 
 const options = {
   secret: process.env.BETTER_AUTH_SECRET!,
@@ -111,7 +135,7 @@ const options = {
       ).filter((key) => socialAuthenticationProviders[key]),
     },
   },
-  socialProviders: socialAuthenticationProviders,
+  socialProviders: buildSocialProviders(),
 } satisfies BetterAuthOptions;
 
 export const auth = betterAuth({

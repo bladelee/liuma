@@ -2,9 +2,11 @@ import {
   GitHubConfigSchema,
   GoogleConfigSchema,
   MicrosoftConfigSchema,
+  WeChatConfigSchema,
   GitHubConfig,
   GoogleConfig,
   MicrosoftConfig,
+  WeChatConfig,
   AuthConfig,
   AuthConfigSchema,
 } from "app-types/authentication";
@@ -27,6 +29,7 @@ function parseSocialAuthConfigs() {
     github?: GitHubConfig;
     google?: GoogleConfig;
     microsoft?: MicrosoftConfig;
+    wechat?: WeChatConfig;
   } = {};
   // DISABLE_SIGN_UP only applies to OAuth signups, not email signups
   const disableSignUp = parseEnvBoolean(process.env.DISABLE_SIGN_UP);
@@ -63,7 +66,7 @@ function parseSocialAuthConfigs() {
     if (googleResult.success) {
       configs.google = googleResult.data;
       experimental_taintUniqueValue(
-        "Do not pass GOOGLE_CLIENT_SECRET to the client",
+        "Do not pass GOOGLE_CLIENT_SECRET",
         configs,
         configs.google.clientSecret,
       );
@@ -88,11 +91,25 @@ function parseSocialAuthConfigs() {
     if (microsoftResult.success) {
       configs.microsoft = microsoftResult.data;
       experimental_taintUniqueValue(
-        "Do not pass MICROSOFT_CLIENT_SECRET to the client",
+        "Do not pass MICROSOFT_CLIENT_SECRET",
         configs,
         configs.microsoft.clientSecret,
       );
     }
+  }
+
+  // ⭐ WeChat Login - 添加微信登录支持
+  if (process.env.WECHAT_APP_ID && process.env.WECHAT_APP_SECRET) {
+    configs.wechat = {
+      clientId: process.env.WECHAT_APP_ID,
+      clientSecret: process.env.WECHAT_APP_SECRET,
+      disableSignUp,
+    };
+    experimental_taintUniqueValue(
+      "Do not pass WECHAT_APP_SECRET",
+      configs,
+      configs.wechat.clientSecret,
+    );
   }
 
   return configs;

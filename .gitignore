@@ -8,6 +8,7 @@
 /node_modules
 /.pnp
 .pnp.*
+package-lock.json
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
@@ -38,6 +39,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# logs
+logs/
+*.log
+*.pid
 
 # env files (can opt-in for committing if needed)
 .env
